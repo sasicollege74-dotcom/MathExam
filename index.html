@@ -5927,12 +5927,13 @@
                             <option value="Chemistry">Chemistry</option>
                         </select>
                         <select id="photo-chapter-select" onchange="onPhotoChapterSelectChange()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white"></select>
-                        <select id="photo-marks" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white">
-                            <option value="1">1 Mark</option>
-                            <option value="2">2 Marks (VSAQ)</option>
-                            <option value="4" selected>4 Marks (SAQ / MCQ)</option>
-                            <option value="7">7 Marks (LAQ)</option>
-                            <option value="8">8 Marks</option>
+                        <select id="photo-marks" class="px-2.5 py-1.5 rounded-lg border border-emerald-400 text-xs font-extrabold bg-white text-emerald-900">
+                            <option value="AUTO" selected>Auto-Detect Marks (1M/2M/4M/8M)</option>
+                            <option value="1">Force All: 1 Mark</option>
+                            <option value="2">Force All: 2 Marks (VSAQ)</option>
+                            <option value="4">Force All: 4 Marks (SAQ / MCQ)</option>
+                            <option value="7">Force All: 7 Marks (LAQ)</option>
+                            <option value="8">Force All: 8 Marks</option>
                         </select>
                     </div>
                     <input id="photo-chapter" type="text" placeholder="Type new custom chapter name..." class="hidden w-full px-2.5 py-1.5 rounded-lg border border-emerald-300 text-xs font-semibold bg-white">
@@ -6249,7 +6250,7 @@
                     subject: subjectChoice === 'AUTO' ? (['Mathematics','Physics','Chemistry'].includes(q.subject) ? q.subject : 'Mathematics') : subjectChoice,
                     chapter: q.chapter || chapter,
                     type: qType,
-                    marks,
+                    marks: (marks === 'AUTO' ? ([1,2,3,4,7,8].includes(Number(q.marks)) ? Number(q.marks) : 4) : Number(marks || 4)),
                     text: String(q.text || '').trim(),
                     options: qType === 'numerical' ? [] : (Array.isArray(q.options) ? q.options.map(String) : []),
                     correct: qType === 'mcq' ? (typeof q.correct === 'number' ? q.correct : 0) : undefined,
@@ -6285,7 +6286,8 @@
 
             const subjectChoice = document.getElementById('photo-subject')?.value || 'AUTO';
             const chapter = getSelectedPhotoChapter();
-            const marks = parseInt(document.getElementById('photo-marks')?.value || '4', 10) || 4;
+            const marksRaw = document.getElementById('photo-marks')?.value || 'AUTO';
+            const marks = marksRaw === 'AUTO' ? 'AUTO' : (parseInt(marksRaw, 10) || 4);
             const workerUrl = getActiveWorkerUrl();
             const apiKey = (localStorage.getItem('mathexam_gemini_vision_key') || document.getElementById('photo-gemini-key')?.value || '').trim();
 
@@ -6388,6 +6390,9 @@
                             <span class="text-xs font-extrabold text-violet-700">Q${q.qNo || (idx + 1)}</span>
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">${String(q.subject)}</span>
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">${q.type.toUpperCase()}</span>
+                            <select onchange="_photoLatexParsed[${idx}].marks=Number(this.value);" class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                                ${[1,2,4,7,8].map(m=>`<option value="${m}" ${Number(q.marks||4)===m?'selected':''}>${m}M</option>`).join('')}
+                            </select>
                             ${q.keyMatched ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">✅ Key: ${q.type === 'mcq' ? '(' + ((q.correct || 0) + 1) + ')' : String(q.correctAnswer || '')}</span>` : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">⚠️ Verify Key</span>`}
                         </div>
                         <button type="button" onclick="_photoLatexParsed.splice(${idx},1);renderPhotoLatexPreview();" class="text-[11px] font-bold text-rose-600 hover:underline">Remove</button>
@@ -6407,17 +6412,20 @@
                 const selStream = document.getElementById('photo-stream')?.value || 'JEE';
                 const selSubChoice = document.getElementById('photo-subject')?.value || 'AUTO';
                 const selChap = getSelectedPhotoChapter();
-                const selMarks = parseInt(document.getElementById('photo-marks')?.value || '4', 10) || 4;
+                const selMarksRaw = document.getElementById('photo-marks')?.value || 'AUTO';
                 const savedSubjects = new Set();
                 _photoLatexParsed.forEach((q, i) => {
                     const finalSub = selSubChoice === 'AUTO' ? (q.subject || 'Mathematics') : selSubChoice;
+                    const finalMarks = selMarksRaw === 'AUTO'
+                        ? ([1,2,3,4,7,8].includes(Number(q.marks)) ? Number(q.marks) : 4)
+                        : (parseInt(selMarksRaw, 10) || 4);
                     savedSubjects.add(finalSub);
                     const rec = {
                         id: 'scan-' + Date.now() + '-' + i,
                         stream: selStream,
                         subject: finalSub,
                         chapter: selChap,
-                        marks: selMarks,
+                        marks: finalMarks,
                         type: q.type === 'numerical' ? 'numerical' : 'mcq',
                         text: String(q.text || ''),
                         options: q.type === 'numerical' ? [] : (Array.isArray(q.options) ? q.options.map(String) : []),
@@ -6447,7 +6455,7 @@
                     fChap.value = selChap;
                 }
                 if (typeof renderQuestionBank === 'function') renderQuestionBank(true);
-                showToast(`Saved ${count} question(s) to ${selStream} · ${[...savedSubjects].join(', ')} · ${selChap} (${selMarks}M) & synced to cloud!`, 'success');
+                showToast(`Saved ${count} question(s) to ${selStream} · ${[...savedSubjects].join(', ')} · ${selChap} (${selMarksRaw === 'AUTO' ? 'Auto Marks' : selMarksRaw + 'M'}) & synced to cloud!`, 'success');
             } else {
                 if (window._photoCreateNewExamDraft && typeof openExamEditor === 'function') {
                     window._photoCreateNewExamDraft = false;
