@@ -1282,7 +1282,8 @@
     <!-- =================================================================== -->
     <!-- VIEW 4: PROCTORED LIVE ONLINE EXAM ENGINE                           -->
     <!-- =================================================================== -->
-    <main id="view-live-exam" class="hidden flex-1 flex flex-col bg-slate-100">
+    <div id="live-exam-watermark" class="pointer-events-none fixed inset-0 z-40 grid grid-cols-3 gap-12 items-center justify-items-center overflow-hidden"></div>
+    <main id="view-live-exam" style="user-select:none; -webkit-user-select:none;" class="hidden flex-1 flex flex-col bg-slate-100">
         <div class="bg-slate-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-30">
             <div>
                 <h2 id="live-exam-title" class="text-sm font-extrabold">Live Exam</h2>
@@ -4288,6 +4289,69 @@
         // 10. ADMIN AUDIT ANALYTICS (TEACHER-WISE, EXAM-WISE & STUDENT-WISE)
         // =========================================================================
         let activeAuditSubTab = 'teachers';
+        
+        function renderRosterCardsOnly() {
+            const wrap = document.getElementById('roster-results-wrap');
+            if (!wrap) return;
+            const rTab = window._rosterSubTab || 'students';
+            const rSearch = String(window._rosterSearch || '').trim().toLowerCase();
+            if (rTab === 'students') {
+                const filteredStudents = studentRegistry.filter(st => {
+                    if (!rSearch) return true;
+                    return [st.name, st.roll, st.section, st.mobile, st.year].some(v => String(v || '').toLowerCase().includes(rSearch));
+                });
+                wrap.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">` + (filteredStudents.map(st => {
+                    const attCnt = submissions.filter(s => s.roll === st.roll).length;
+                    const initials = String(st.name || 'S').trim().split(/\s+/).map(w => w[0]).slice(0,2).join('').toUpperCase();
+                    return `<div class="flex items-center justify-between gap-3 bg-gradient-to-br from-white to-slate-50 hover:from-indigo-50/40 hover:to-violet-50/30 border border-slate-200/80 hover:border-indigo-200 rounded-2xl p-3.5 transition shadow-sm">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-sm">${escapeHtml(initials)}</div>
+                            <div class="min-w-0">
+                                <div class="font-black text-slate-900 truncate">${escapeHtml(st.name)}</div>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[10px] font-bold">
+                                    <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">${escapeHtml(st.roll)}</span>
+                                    <span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">${escapeHtml(normalizeSection(st.section))}${st.year ? ' • ' + escapeHtml(st.year) : ''}</span>
+                                    ${st.mobile ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">📱 ${escapeHtml(st.mobile)}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${attCnt > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${attCnt} Exam${attCnt === 1 ? '' : 's'}</span>
+                            ${(st.lastAwayCount || 0) > 0 ? `<div class="mt-1"><span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold ${(st.lastAwayCount || 0) >= 3 || (st.lastAwaySeconds || 0) >= 30 ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">⚠️ Away ${st.lastAwayCount}x (${st.lastAwaySeconds || 0}s)</span></div>` : ''}
+                            <div class="text-[10px] text-slate-500 mt-1 font-medium">${escapeHtml(st.lastLogin || st.createdAt || 'N/A')}</div>
+                        </div>
+                    </div>`;
+                }).join('') || '<p class="text-slate-400 text-center py-8 col-span-2 font-semibold">No matching students found.</p>') + `</div>`;
+            } else {
+                const filteredTeachers = teacherRegistry.filter(t => {
+                    if (!rSearch) return true;
+                    return [t.name, t.subject, t.whatsapp].some(v => String(v || '').toLowerCase().includes(rSearch));
+                });
+                wrap.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">` + (filteredTeachers.map(t => {
+                    const subj = t.subject || 'Faculty';
+                    const subjColor = subj === 'Mathematics' ? 'bg-indigo-100 text-indigo-800' : subj === 'Physics' ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800';
+                    const initials = String(t.name || 'T').trim().split(/\s+/).map(w => w[0]).slice(0,2).join('').toUpperCase();
+                    return `<div class="flex items-center justify-between gap-3 bg-gradient-to-br from-white to-indigo-50/40 hover:to-violet-50/50 border border-indigo-100 hover:border-indigo-300 rounded-2xl p-3.5 transition shadow-sm">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-800 to-indigo-700 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-sm">${escapeHtml(initials)}</div>
+                            <div class="min-w-0">
+                                <div class="font-black text-slate-900 truncate">${escapeHtml(t.name)}</div>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[10px] font-bold">
+                                    <span class="px-2 py-0.5 rounded-full ${subjColor}">${escapeHtml(subj)}</span>
+                                    ${t.whatsapp ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">💬 ${escapeHtml(t.whatsapp)}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right text-[10px] text-slate-500 shrink-0 font-medium space-y-1">
+                            <div>Joined: <b class="text-slate-700">${escapeHtml(t.createdAt || 'N/A')}</b></div>
+                            <div>Active: <b class="text-indigo-700">${escapeHtml(t.lastLogin || t.createdAt || 'N/A')}</b></div>
+                            <button type="button" onclick="adminResetTeacherPassword('${escapeHtml(normalizeMobile(t.whatsapp || ''))}', '${escapeHtml(t.name)}')" class="mt-1 px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold transition">🔑 Reset Password</button>
+                        </div>
+                    </div>`;
+                }).join('') || '<p class="text-slate-400 text-center py-8 col-span-2 font-semibold">No matching staff found.</p>') + `</div>`;
+            }
+        }
+
         function switchAuditSubTab(sub) {
             activeAuditSubTab = sub;
             ['teachers', 'examwise', 'studentwise', 'roster'].forEach(t => {
@@ -4559,12 +4623,17 @@
                             </button>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 flex-1 justify-end min-w-[220px]">
-                            <input type="text" value="${escapeHtml(window._rosterSearch || '')}" oninput="window._rosterSearch=this.value; switchAuditSubTab('roster');" placeholder="Search ${rTab === 'students' ? 'name, roll, section, phone...' : 'faculty name, subject, phone...'}" class="w-full sm:w-60 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-400">
+                            <div class="flex items-center gap-1.5 w-full sm:w-auto">
+                                <input id="roster-search-input" type="text" value="${escapeHtml(window._rosterSearch || '')}" oninput="window._rosterSearch=this.value; renderRosterCardsOnly();" onkeydown="if(event.key==='Enter'){event.preventDefault(); window._rosterSearch=this.value; renderRosterCardsOnly();}" placeholder="Search ${rTab === 'students' ? 'name, roll, section, phone...' : 'faculty name, subject, phone...'}" class="flex-1 sm:w-56 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-400">
+                                <button type="button" onclick="const inp=document.getElementById('roster-search-input'); window._rosterSearch=inp?inp.value:''; renderRosterCardsOnly();" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow-sm transition">🔍 Search</button>
+                                <button type="button" onclick="window._rosterSearch=''; const inp=document.getElementById('roster-search-input'); if(inp){inp.value=''; inp.focus();} renderRosterCardsOnly();" title="Clear search" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition">✕</button>
+                            </div>
                             <button onclick="syncFromCloud(true)" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">🔄 Sync</button>
                             ${rTab === 'students' ? `<button onclick="clearStudentRoster()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold transition">🗑 Clear</button>` : ''}
                         </div>
                     </div>
 
+                    <div id="roster-results-wrap">
                     ${rTab === 'students' ? `
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
                         ${filteredStudents.map(st => {
@@ -4584,7 +4653,7 @@
                                     </div>
                                 </div>
                                 <div class="text-right shrink-0">
-                                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${attCnt > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${attCnt} Exam${attCnt === 1 ? '' : 's'}</span>
+                                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${attCnt > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${attCnt} Exam${attCnt === 1 ? '' : 's'}</span>${(st.lastAwayCount || 0) > 0 ? `<div class="mt-1"><span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold ${(st.lastAwayCount || 0) >= 3 || (st.lastAwaySeconds || 0) >= 30 ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">⚠️ Away ${st.lastAwayCount}x (${st.lastAwaySeconds || 0}s)</span></div>` : ''}
                                     <div class="text-[10px] text-slate-500 mt-1 font-medium">${escapeHtml(st.lastLogin || st.createdAt || 'N/A')}</div>
                                 </div>
                             </div>`;
@@ -4615,6 +4684,7 @@
                             </div>`;
                         }).join('') || '<p class="text-slate-400 text-center py-8 col-span-2 font-semibold">No matching staff found.</p>'}
                     </div>`}
+                    </div>
                 </div>`;
             }
         }
@@ -4817,6 +4887,13 @@
 
             activeExam = ex;
             proctorWarnings = 0;
+            window._totalAwaySeconds = 0;
+            window._awayStartTs = 0;
+            window._questionTimeSpent = {};
+            window._activeQTrackIdx = null;
+            window._activeQStartTs = 0;
+            acquireExamWakeLock();
+            setTimeout(updateExamWatermark, 120);
             if (currentUser && currentUser.role === 'student') {
                 currentUser.liveStatus = 'IN_EXAM';
                 currentUser.activeExamTitle = ex.title;
@@ -4868,26 +4945,71 @@
 
         function updateLiveProctorHeader() {
             if (!activeExam || !currentUser) return;
+            const _aws = window._totalAwaySeconds || 0;
             document.getElementById('live-exam-student-info').textContent =
-                `Roll: ${currentUser.roll} (${currentUser.name}) | Tab/App Switch Warnings: ${proctorWarnings}/2`;
+                `Roll: ${currentUser.roll} (${currentUser.name}) | Screen Kept ON · Away: ${proctorWarnings}x (${_aws}s)`;
         }
 
         document.addEventListener('visibilitychange', () => {
-            if (document.hidden && activeExam && !document.getElementById('view-live-exam').classList.contains('hidden')) {
-                handleProctorViolation();
+            if (!activeExam) return;
+            flushCurrentQuestionTime(undefined);
+            const onExam = !document.getElementById('view-live-exam').classList.contains('hidden');
+            if (document.hidden && onExam) {
+                if (!window._awayStartTs) window._awayStartTs = Date.now();
+                handleProctorViolation('Screen off / call / app switch');
+            } else if (!document.hidden) {
+                if (window._awayStartTs && onExam && currentUser && currentUser.role === 'student') {
+                    const deltaSec = Math.max(1, Math.round((Date.now() - window._awayStartTs) / 1000));
+                    window._totalAwaySeconds = (window._totalAwaySeconds || 0) + deltaSec;
+                    window._awayStartTs = 0;
+                    updateLiveProctorHeader();
+                    showToast(`Returned after ${deltaSec}s away (Total: ${proctorWarnings}x / ${window._totalAwaySeconds}s) — logged for teacher.`, 'error');
+                } else {
+                    window._awayStartTs = 0;
+                }
+                acquireExamWakeLock();
             }
         });
 
-        function handleProctorViolation() {
-            if (!activeExam) return;
+        let _examWakeLock = null;
+        let _lastInterruptTs = 0;
+
+        async function acquireExamWakeLock() {
+            try {
+                if ('wakeLock' in navigator && activeExam && !document.hidden) {
+                    if (_examWakeLock && !_examWakeLock.released) return;
+                    _examWakeLock = await navigator.wakeLock.request('screen');
+                }
+            } catch (e) {}
+        }
+
+        function releaseExamWakeLock() {
+            try {
+                if (_examWakeLock) {
+                    _examWakeLock.release().catch(() => {});
+                    _examWakeLock = null;
+                }
+            } catch (e) {}
+        }
+
+        function updateExamWatermark() {
+            const box = document.getElementById('live-exam-watermark');
+            if (!box || !currentUser || currentUser.role !== 'student') return;
+            const label = `${currentUser.name || 'Student'} • ${currentUser.roll || ''}`;
+            box.innerHTML = Array.from({ length: 12 }).map(() =>
+                `<div style="transform:rotate(-24deg); opacity:0.06; font-size:15px; font-weight:900; color:#0f172a; white-space:nowrap; user-select:none;">${escapeHtml(label)}</div>`
+            ).join('');
+        }
+
+        function handleProctorViolation(reason) {
+            if (!activeExam || !currentUser || currentUser.role !== 'student') return;
+            const now = Date.now();
+            if (now - _lastInterruptTs < 3500) return; // debounce single phone call / screen lock
+            _lastInterruptTs = now;
             proctorWarnings++;
             updateLiveProctorHeader();
-            if (proctorWarnings >= 2) {
-                showToast('Multiple window/app switches detected. Auto-submitting exam!', 'error');
-                finalizeExamSubmission(true);
-            } else {
-                showDialog('Proctoring Warning (1/2)', 'Switching windows or apps is not allowed during the exam. Next violation will automatically submit your exam.');
-            }
+            // Do NOT auto-submit on screen-off or phone call — keep student exam safe and log the count
+            showToast(`Screen/app pause noted (${proctorWarnings}). Your exam is safe — stay on this screen.`, 'error');
         }
 
         function tickExamTimer() {
@@ -4952,9 +5074,40 @@
             }
         }
 
+
+        function formatSecondsShort(sec) {
+            const s = Math.max(0, Math.round(Number(sec) || 0));
+            if (s < 60) return s + 's';
+            const m = Math.floor(s / 60);
+            const r = s % 60;
+            return r > 0 ? `${m}m ${r}s` : `${m}m`;
+        }
+
+        function flushCurrentQuestionTime(nextIdx) {
+            const now = Date.now();
+            if (window._activeQTrackIdx !== null && window._activeQTrackIdx !== undefined && window._activeQStartTs > 0) {
+                const elapsedSec = Math.max(0, (now - window._activeQStartTs) / 1000);
+                // cap runaway tab sleep spike cleanly to 30 min per single stay
+                const capped = Math.min(elapsedSec, 1800);
+                if (!window._questionTimeSpent) window._questionTimeSpent = {};
+                window._questionTimeSpent[window._activeQTrackIdx] =
+                    (window._questionTimeSpent[window._activeQTrackIdx] || 0) + capped;
+            }
+            if (nextIdx !== undefined) {
+                window._activeQTrackIdx = nextIdx;
+                window._activeQStartTs = now;
+            } else {
+                window._activeQTrackIdx = null;
+                window._activeQStartTs = 0;
+            }
+        }
+
         function renderLiveQuestion() {
             const q = liveQuestions[currentQuestionIdx];
             if (!q) return;
+            if (activeExam && currentUser && currentUser.role === 'student') {
+                flushCurrentQuestionTime(currentQuestionIdx);
+            }
             document.getElementById('live-q-badge').textContent = `Question ${currentQuestionIdx + 1} of ${liveQuestions.length}`;
             document.getElementById('live-q-subject').textContent = `${q.subject || 'Mathematics'} • +${activeExam.posMarks} / -${activeExam.negMarks}`;
 
@@ -5028,6 +5181,8 @@
         }
 
         function finalizeExamSubmission(autoSubmitted) {
+            releaseExamWakeLock();
+            const _wm = document.getElementById('live-exam-watermark'); if (_wm) _wm.innerHTML = '';
             if (!activeExam) return;
             if (timerInterval) clearInterval(timerInterval);
             if (document.fullscreenElement && document.exitFullscreen) {
@@ -5090,6 +5245,7 @@
                     userAnswer: userDisp,
                     correctKey: keyDisp,
                     status,
+                    timeSpentSec: Math.round((window._questionTimeSpent && window._questionTimeSpent[idx]) || 0),
                     explanation: q.explanation || ''
                 };
             });
@@ -5104,6 +5260,9 @@
                 year: currentUser.year || '',
                 mobile: currentUser.mobile || '',
                 attemptNo,
+                awayCount: proctorWarnings || 0,
+                awaySeconds: window._totalAwaySeconds || 0,
+                totalTimeSec: breakdown.reduce((a, b) => a + (b.timeSpentSec || 0), 0),
                 score: totalScore,
                 maxScore,
                 subjectStats,
@@ -5125,6 +5284,8 @@
                 lastScore: totalScore,
                 lastMaxScore: maxScore,
                 lastSubmittedAt: nowDone,
+                lastAwayCount: proctorWarnings || 0,
+                lastAwaySeconds: window._totalAwaySeconds || 0,
                 updatedAt: Date.now()
             };
             if (sIdx >= 0) studentRegistry[sIdx] = updatedStu;
@@ -5151,7 +5312,7 @@
 
             document.getElementById('res-attempt-badge').textContent = `Attempt #${rec.attemptNo} of 2`;
             document.getElementById('res-exam-title').textContent = rec.examTitle;
-            document.getElementById('res-student-meta').textContent = `Student: ${rec.studentName} | Roll No: ${rec.roll} | ${rec.timestamp}`;
+            document.getElementById('res-student-meta').textContent = `Student: ${rec.studentName} | Roll No: ${rec.roll} | ${rec.timestamp}` + (rec.totalTimeSec ? ` | Time: ${formatSecondsShort(rec.totalTimeSec)}` : '') + ((rec.awayCount || 0) > 0 ? ` | Away: ${rec.awayCount}x (${rec.awaySeconds || 0}s)` : '');
 
             const correctCnt = rec.breakdown.filter(b => b.status === 'CORRECT').length;
             const wrongCnt = rec.breakdown.filter(b => b.status === 'WRONG').length;
@@ -5213,7 +5374,7 @@
                 <div class="p-3 rounded-2xl border border-slate-200 bg-white text-xs space-y-1">
                     <div class="flex justify-between items-center">
                         <span class="font-extrabold text-slate-800">Q${item.qNo} (${item.subject})</span>
-                        <span class="px-2 py-0.5 rounded font-extrabold text-[10px] ${badge}">${item.status}</span>
+                        <div class="flex items-center gap-1.5">${item.timeSpentSec !== undefined ? `<span class="px-2 py-0.5 rounded font-bold text-[10px] bg-indigo-50 text-indigo-700 border border-indigo-200">⏱ ${formatSecondsShort(item.timeSpentSec)}</span>` : ``}<span class="px-2 py-0.5 rounded font-extrabold text-[10px] ${badge}">${item.status}</span></div>
                     </div>
                     <div class="text-slate-900">${item.text}</div>
                     <div class="flex flex-wrap gap-3 pt-1 font-bold">
@@ -5346,27 +5507,13 @@
         // STRICT EXAM LOCK (Anti-Tab-Switch / Anti-Window / Anti-Copy Proctoring)
         window.EXAM_LOCK_PROCTORING = true;
         function triggerProctorViolation(reason) {
-            if (!activeExam || !currentUser || currentUser.role !== 'student') return;
-            proctorWarnings++;
-            if (proctorWarnings >= 3) {
-                showToast(`Exam auto-submitted: ${reason} (3/3 violations)`, 'error');
-                if (typeof confirmSubmitExam === 'function') confirmSubmitExam(true);
-            } else {
-                showDialog(
-                    `🔒 Exam Lock Warning (${proctorWarnings}/3)`,
-                    `${reason}. You are NOT allowed to open another window, tab, or app during the exam. On the 3rd violation, your exam will be automatically submitted.`
-                );
-                try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
-            }
+            // Unified non-destructive handler (no auto-submit on phone calls / screen lock)
+            if (typeof handleProctorViolation === 'function') handleProctorViolation(reason);
         }
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden && activeExam) triggerProctorViolation('Switched tab or minimized window');
-        });
-        window.addEventListener('blur', () => {
-            if (activeExam) triggerProctorViolation('Left exam window / opened another app');
-        });
         document.addEventListener('fullscreenchange', () => {
-            if (!document.fullscreenElement && activeExam) triggerProctorViolation('Exited fullscreen exam lock');
+            if (!document.fullscreenElement && activeExam) {
+                try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+            }
         });
         document.addEventListener('contextmenu', (e) => {
             if (activeExam) e.preventDefault();
