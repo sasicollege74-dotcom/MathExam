@@ -4542,7 +4542,6 @@
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <button onclick="exportExamMeritListCSV('${ex.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold">📊 Export Excel (CSV)</button>
                                 <button onclick="exportExamMeritListPDF('${ex.id}')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold">📄 Export Merit List PDF</button>
-                                <button onclick="exportExamResultsCSV(\'${ex.id}\')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">📊 Excel / CSV</button>
                             </div>
                         </div>
 
@@ -4638,7 +4637,7 @@
                             </div>
                             ${(() => {
                                 const qMap = {};
-                                exSubs.forEach(s => (s.breakdown || []).forEach(b => {
+                                subs.forEach(s => (s.breakdown || []).forEach(b => {
                                     const k = 'Q' + b.qNo + ' (' + (b.subject || 'Math') + ')';
                                     if (!qMap[k]) qMap[k] = { label: k, total: 0, wrong: 0, timeSum: 0, timeCnt: 0 };
                                     qMap[k].total++;
@@ -5848,8 +5847,21 @@
             const raw = ta ? ta.value.trim() : '';
             if (!raw) { showToast('Paste a JSON array of questions first', 'error'); return; }
             try {
-                const arr = JSON.parse(raw);
-                if (!Array.isArray(arr) || !arr.length) { showToast('Invalid JSON array', 'error'); return; }
+                const parsed = JSON.parse(raw);
+                let arr = [];
+                if (Array.isArray(parsed)) {
+                    arr = parsed;
+                } else if (parsed && Array.isArray(parsed.questions)) {
+                    arr = parsed.questions;
+                } else if (parsed && parsed.chapters && typeof parsed.chapters === 'object') {
+                    Object.entries(parsed.chapters).forEach(([k, list]) => {
+                        const [subPart, chapPart] = String(k).split('::');
+                        if (Array.isArray(list)) {
+                            list.forEach(item => arr.push({ ...item, subject: item.subject || subPart || 'Mathematics', chapter: item.chapter || chapPart || 'General' }));
+                        }
+                    });
+                }
+                if (!Array.isArray(arr) || !arr.length) { showToast('Invalid JSON format — no questions found', 'error'); return; }
                 let added = 0;
                 arr.forEach((item, i) => {
                     if (!item || !item.text) return;
