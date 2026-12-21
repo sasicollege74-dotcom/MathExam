@@ -131,19 +131,45 @@
                 background: #ffffff !important;
                 margin: 0 !important;
                 padding: 0 !important;
+                width: auto !important;
                 height: auto !important;
+                min-height: 0 !important;
+                max-height: none !important;
                 overflow: visible !important;
+                display: block !important;
             }
-            body > *:not(#a4-print-modal) {
+            body.printing-clone > *:not(#print-only-clone) {
                 display: none !important;
+            }
+            body:not(.printing-clone) > *:not(#a4-print-modal) {
+                display: none !important;
+            }
+            #print-only-clone {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                max-height: none !important;
+                overflow: visible !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                box-shadow: none !important;
+                border: none !important;
+                transform: none !important;
             }
             #a4-print-modal {
                 position: static !important;
                 inset: auto !important;
                 display: block !important;
+                flex: none !important;
                 background: transparent !important;
                 backdrop-filter: none !important;
+                width: 100% !important;
                 height: auto !important;
+                min-height: 0 !important;
+                max-height: none !important;
                 overflow: visible !important;
             }
             #a4-print-modal > div:first-child {
@@ -151,16 +177,22 @@
             }
             #a4-print-modal > div:nth-child(2) {
                 display: block !important;
+                flex: none !important;
                 overflow: visible !important;
                 padding: 0 !important;
+                margin: 0 !important;
                 background: transparent !important;
+                width: 100% !important;
                 height: auto !important;
+                min-height: 0 !important;
+                max-height: none !important;
             }
             #a4-print-area {
+                display: block !important;
                 position: static !important;
                 width: 100% !important;
                 height: auto !important;
-                min-height: auto !important;
+                min-height: 0 !important;
                 max-height: none !important;
                 overflow: visible !important;
                 margin: 0 !important;
@@ -169,9 +201,13 @@
                 transform: none !important;
                 float: none !important;
             }
-            .a4-q-item, .a4-sec-hdr, #a4-print-area tr {
+            .a4-q-item, .a4-sec-hdr, #a4-print-area tr, #print-only-clone tr {
                 break-inside: avoid !important;
                 page-break-inside: avoid !important;
+            }
+            .a4-sec-hdr {
+                break-after: avoid !important;
+                page-break-after: avoid !important;
             }
         }
     
@@ -547,7 +583,7 @@
             <div class="flex flex-wrap items-center gap-1.5">
                 <button id="a4-density-btn" onclick="cycleA4Density()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-amber-300 text-[11px] font-bold">Standard (10pt)</button>
                 <button id="a4-cols-btn" onclick="toggleA4Columns()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-cyan-300 text-[11px] font-bold">1-Col</button>
-                <button onclick="window.print()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow">Print / Save Vector PDF</button>
+                <button onclick="printA4Sheet()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow">Print / Save Vector PDF</button>
                 <button onclick="downloadA4BoardPDF()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow">Download A4 PDF</button>
                 <button onclick="closeA4PrintModal()" class="px-3 py-1.5 rounded-xl bg-slate-700 text-xs font-bold">Close</button>
             </div>
@@ -1235,6 +1271,7 @@
 
                 <div class="flex flex-wrap gap-2 pt-1">
                     <button onclick="autoFillAllPaperSections()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">Auto-Fill All Sections</button>
+                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold cursor-pointer select-none" title="Exclude questions already used in previous saved exams"><input id="bp-exclude-repeats" type="checkbox" class="accent-amber-600 w-3.5 h-3.5"> Avoid Repeats</label>
                     <button onclick="openA4PrintModal(false, 'A')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">🖨️ Print Set A</button>
                     <button onclick="openA4PrintModal(false, 'B')" class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-sm">🔀 Print Set B</button>
                     <button onclick="openA4PrintModal(true, 'A')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">Set A + Key</button>
@@ -1368,6 +1405,8 @@
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button onclick="copyStudentResultReceipt()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">Send Result Code to Teacher</button>
+                    <button onclick="shareCurrentResultWhatsApp()" class="px-3.5 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold shadow-sm">💬 WA Share</button>
+                    <button onclick="openCurrentWeakChapterPractice()" class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-sm">🎯 Weak Chapters</button>
                     <button onclick="downloadResultPDF()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">Print / Save Result PDF</button>
                     <button onclick="exitResultView()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Back to Portal</button>
                 </div>
@@ -3832,6 +3871,44 @@
             }
         }
 
+        function getSubjectPrefinalPreset(subject) {
+            const sub = String(subject || 'Mathematics').trim();
+            if (sub === 'Physics' || sub === 'Chemistry') {
+                // AP Inter 85-Mark Blueprint: 9(1M) + 28(2M) + 32(4M) + 16(8M) = 85 Marks
+                return {
+                    totalMarks: 85,
+                    matrix: {
+                        1: { give: 9, att: 9 },
+                        2: { give: 14, att: 14 },
+                        4: { give: 12, att: 8 },
+                        8: { give: 3, att: 2 }
+                    },
+                    sections: [
+                        { title: 'SECTION — A', instruction: 'Answer ALL questions. Each question carries 1 mark.', marksPerQ: 1, totalCount: 9, attemptCount: 9, questions: [] },
+                        { title: 'SECTION — B', instruction: 'Answer ALL questions. Each question carries 2 marks.', marksPerQ: 2, totalCount: 14, attemptCount: 14, questions: [] },
+                        { title: 'SECTION — C', instruction: 'Answer ANY EIGHT questions. Each question carries 4 marks.', marksPerQ: 4, totalCount: 12, attemptCount: 8, questions: [] },
+                        { title: 'SECTION — D', instruction: 'Answer ANY TWO questions. Each question carries 8 marks.', marksPerQ: 8, totalCount: 3, attemptCount: 2, questions: [] }
+                    ]
+                };
+            }
+            // Mathematics 100-Mark Blueprint: 12(1M) + 20(2M) + 28(4M) + 40(8M) = 100 Marks
+            return {
+                totalMarks: 100,
+                matrix: {
+                    1: { give: 12, att: 12 },
+                    2: { give: 10, att: 10 },
+                    4: { give: 10, att: 7 },
+                    8: { give: 8, att: 5 }
+                },
+                sections: [
+                    { title: 'SECTION — A', instruction: 'Answer ALL questions. Each question carries 1 mark.', marksPerQ: 1, totalCount: 12, attemptCount: 12, questions: [] },
+                    { title: 'SECTION — B', instruction: 'Answer ALL questions. Each question carries 2 marks.', marksPerQ: 2, totalCount: 10, attemptCount: 10, questions: [] },
+                    { title: 'SECTION — C', instruction: 'Answer ANY SEVEN questions. Each question carries 4 marks.', marksPerQ: 4, totalCount: 10, attemptCount: 7, questions: [] },
+                    { title: 'SECTION — D', instruction: 'Answer ANY FIVE questions. Each question carries 8 marks.', marksPerQ: 8, totalCount: 8, attemptCount: 5, questions: [] }
+                ]
+            };
+        }
+
         function onPaperStreamOrSubjectChange() {
             const streamEl = document.getElementById('bp-stream-select');
             const subEl = document.getElementById('bp-subject-select');
@@ -3843,7 +3920,17 @@
             const chapters = stream === 'JEE'
                 ? (JEE_CHAPTERS[subject] || [])
                 : ((BOARD_CHAPTERS[stream] && BOARD_CHAPTERS[stream][subject]) || []);
-            chEl.innerHTML = `<option value="ALL">All Chapters (1 Q per Chapter)</option>` + chapters.map(c => `<option value="${c}">${c}</option>`).join('');
+            const hasWeightage = stream !== 'JEE' && BOARD_CHAPTER_WEIGHTAGE[stream] && BOARD_CHAPTER_WEIGHTAGE[stream][subject];
+            chEl.innerHTML = `<option value="ALL">${hasWeightage ? 'All Chapters (IPE Weightage Blueprint)' : 'All Chapters (1 Q per Chapter)'}</option>` + chapters.map(c => `<option value="${c}">${c}</option>`).join('');
+
+            // Automatically update marks matrix & sections when switching subject in Prefinal mode
+            if (stream !== 'JEE' && (paperMode || 'prefinal') === 'prefinal') {
+                const preset = getSubjectPrefinalPreset(subject);
+                setCustomMatrixValues(preset.matrix);
+                paperSections = preset.sections.map(s => ({ ...s, questions: [] }));
+                renderPaperSections();
+                updateLivePaperTotalBadge();
+            }
         }
 
         function switchPaperMode(mode) {
@@ -3858,18 +3945,10 @@
                 if (addBtn) addBtn.classList.add('hidden');
                 const tEl = document.getElementById('bp-exam-title');
                 if (tEl) tEl.value = 'PREFINAL EXAMINATION — I';
-                setCustomMatrixValues({
-                    1: { give: 12, att: 12 },
-                    2: { give: 10, att: 10 },
-                    4: { give: 10, att: 7 },
-                    8: { give: 8, att: 5 }
-                });
-                paperSections = [
-                    { title: 'SECTION — A', instruction: 'Answer ALL questions. Each question carries 1 mark.', marksPerQ: 1, totalCount: 12, attemptCount: 12, questions: [] },
-                    { title: 'SECTION — B', instruction: 'Answer ALL questions. Each question carries 2 marks.', marksPerQ: 2, totalCount: 10, attemptCount: 10, questions: [] },
-                    { title: 'SECTION — C', instruction: 'Answer ANY SEVEN questions. Each question carries 4 marks.', marksPerQ: 4, totalCount: 10, attemptCount: 7, questions: [] },
-                    { title: 'SECTION — D', instruction: 'Answer ANY FIVE questions. Each question carries 8 marks.', marksPerQ: 8, totalCount: 8, attemptCount: 5, questions: [] }
-                ];
+                const subEl = document.getElementById('bp-subject-select');
+                const preset = getSubjectPrefinalPreset(subEl ? subEl.value : 'Mathematics');
+                setCustomMatrixValues(preset.matrix);
+                paperSections = preset.sections.map(s => ({ ...s, questions: [] }));
             } else {
                 if (cusBtn) cusBtn.className = 'px-3.5 py-1.5 rounded-lg bg-white text-indigo-700 shadow-sm transition';
                 if (preBtn) preBtn.className = 'px-3.5 py-1.5 rounded-lg text-slate-600 transition';
@@ -4006,6 +4085,46 @@
             updateLivePaperTotalBadge();
         }
 
+        // Official AP IPE Chapter Weightage Blueprint (1M / 2M / 4M / 8M)
+        // Prefinal totals match exactly: 1M=12, 2M=10, 4M=10, 8M=8
+        const BOARD_CHAPTER_WEIGHTAGE = {
+            JR_INTER: {
+                Mathematics: {
+                    '1. Sets':                        { 1: 1, 2: 1, 4: 1, 8: 0 },
+                    '2. Relations & Functions':       { 1: 1, 2: 1, 4: 1, 8: 1 },
+                    '3. Trigonometric Functions':     { 1: 1, 2: 1, 4: 0, 8: 1 },
+                    '4. Complex Numbers':             { 1: 1, 2: 1, 4: 1, 8: 0 },
+                    '5. Linear Inequalities':         { 1: 0, 2: 0, 4: 1, 8: 0 },
+                    '6. Permutations & Combinations': { 1: 1, 2: 1, 4: 1, 8: 0 },
+                    '7. Binomial Theorem':            { 1: 1, 2: 1, 4: 1, 8: 0 },
+                    '8. Sequences & Series':          { 1: 1, 2: 0, 4: 0, 8: 1 },
+                    '9. Straight Lines':              { 1: 1, 2: 0, 4: 1, 8: 1 },
+                    '10. Conic Sections':             { 1: 1, 2: 1, 4: 1, 8: 1 },
+                    '11. 3D Geometry':                { 1: 1, 2: 1, 4: 0, 8: 0 },
+                    '12. Limits & Derivatives':       { 1: 1, 2: 1, 4: 1, 8: 1 },
+                    '13. Statistics':                 { 1: 0, 2: 1, 4: 0, 8: 1 },
+                    '14. Probability':                { 1: 1, 2: 0, 4: 1, 8: 1 }
+                }
+            },
+            SR_INTER: {
+                Mathematics: {
+                    '1. Relations & Functions':         { 1: 1, 2: 1, 4: 1, 8: 0 },
+                    '2. Inverse Trigonometric Functions': { 1: 1, 2: 1, 4: 1, 8: 0 },
+                    '3. Matrices':                      { 1: 1, 2: 1, 4: 1, 8: 1 },
+                    '4. Determinants':                  { 1: 1, 2: 1, 4: 0, 8: 1 },
+                    '5. Continuity & Differentiability':{ 1: 1, 2: 1, 4: 1, 8: 1 },
+                    '6. Applications of Derivatives':   { 1: 1, 2: 1, 4: 1, 8: 1 },
+                    '7. Integrals':                     { 1: 1, 2: 1, 4: 1, 8: 2 },
+                    '8. Applications of Integrals':     { 1: 0, 2: 0, 4: 1, 8: 0 },
+                    '9. Differential Equations':        { 1: 1, 2: 1, 4: 1, 8: 1 },
+                    '10. Vector Algebra':               { 1: 1, 2: 1, 4: 1, 8: 0 },
+                    '11. 3D Geometry':                  { 1: 1, 2: 0, 4: 1, 8: 0 },
+                    '12. Linear Programming':           { 1: 1, 2: 0, 4: 0, 8: 0 },
+                    '13. Probability':                  { 1: 1, 2: 1, 4: 0, 8: 1 }
+                }
+            }
+        };
+
         function autoFillSingleSection(idx) {
             const sec = paperSections[idx];
             if (!sec) return;
@@ -4013,23 +4132,100 @@
             const subject = document.getElementById('bp-subject-select').value;
             const chapter = document.getElementById('bp-chapter-select').value;
             const needed = sec.totalCount || 4;
+            const mKey = Number(sec.marksPerQ);
 
             let pool = getAllQuestionsForStreamSubject(stream, subject);
+            const excludeRepeats = !!(document.getElementById('bp-exclude-repeats') && document.getElementById('bp-exclude-repeats').checked);
+            if (excludeRepeats && pool.length) {
+                const usedNorm = new Set();
+                // Exclude questions from previous saved exams of same stream/subject
+                (typeof exams !== 'undefined' && Array.isArray(exams) ? exams : []).forEach(ex => {
+                    if (ex.stream === stream || !ex.stream) {
+                        (ex.questions || []).forEach(q => {
+                            if (!q.subject || q.subject === subject) {
+                                usedNorm.add(cleanQuestionText(q.text || '').toLowerCase().replace(/\s+/g, ' ').slice(0, 120));
+                            }
+                        });
+                    }
+                });
+                // Also exclude questions already picked in other sections of current paper
+                (paperSections || []).forEach((ps, pIdx) => {
+                    if (pIdx !== idx) {
+                        (ps.questions || []).forEach(q => {
+                            usedNorm.add(cleanQuestionText(q.text || '').toLowerCase().replace(/\s+/g, ' ').slice(0, 120));
+                        });
+                    }
+                });
+                const freshPool = pool.filter(q => !usedNorm.has(cleanQuestionText(q.text || '').toLowerCase().replace(/\s+/g, ' ').slice(0, 120)));
+                if (freshPool.length >= needed) {
+                    pool = freshPool;
+                } else if (freshPool.length > 0) {
+                    const repeats = shuffleArray(pool.filter(q => !freshPool.includes(q)));
+                    pool = [...freshPool, ...repeats];
+                }
+            }
             if (chapter && chapter !== 'ALL') {
                 const chPool = pool.filter(q => q.chapter === chapter);
                 if (chPool.length) pool = chPool;
             }
             if (stream !== 'JEE') {
-                const mPool = pool.filter(q => Number(q.marks) === Number(sec.marksPerQ));
+                const mPool = pool.filter(q => Number(q.marks) === mKey);
                 if (mPool.length) {
-                    const extras = pool.filter(q => Number(q.marks) !== Number(sec.marksPerQ));
+                    const extras = pool.filter(q => Number(q.marks) !== mKey);
                     pool = mPool.length >= needed ? mPool : [...mPool, ...shuffleArray(extras)];
                 }
             }
 
-            // Pick strictly 1 question per chapter when All Chapters is selected
             let chosen = [];
-            if (!chapter || chapter === 'ALL') {
+            let usedWeightage = false;
+            const wMap = (BOARD_CHAPTER_WEIGHTAGE[stream] && BOARD_CHAPTER_WEIGHTAGE[stream][subject]) || null;
+
+            if ((!chapter || chapter === 'ALL') && wMap && [1, 2, 4, 8].includes(mKey)) {
+                // Group pool by chapter (preserving exact-mark preference inside each chapter)
+                const byChapter = {};
+                shuffleArray(pool).forEach(q => {
+                    const chKey = q.chapter || 'General';
+                    if (!byChapter[chKey]) byChapter[chKey] = [];
+                    byChapter[chKey].push(q);
+                });
+                Object.keys(byChapter).forEach(chKey => {
+                    const exact = byChapter[chKey].filter(q => Number(q.marks) === mKey);
+                    const other = byChapter[chKey].filter(q => Number(q.marks) !== mKey);
+                    byChapter[chKey] = [...shuffleArray(exact), ...shuffleArray(other)];
+                });
+
+                // Build ordered blueprint slots respecting exact chapter weightages (e.g., 2 x 8M from Integrals)
+                const weightedEntries = Object.entries(wMap)
+                    .map(([chName, counts]) => ({ chName, count: Number(counts[mKey] || 0) }))
+                    .filter(e => e.count > 0);
+
+                // Ensure chapters with weight >= 2 get their slots guaranteed first when needed < total
+                const guaranteed = weightedEntries.filter(e => e.count >= 2);
+                const singletons = shuffleArray(weightedEntries.filter(e => e.count === 1));
+                const orderedEntries = [...guaranteed, ...singletons];
+
+                const usedKeys = new Set();
+                for (const entry of orderedEntries) {
+                    if (chosen.length >= needed) break;
+                    const candidates = byChapter[entry.chName] || [];
+                    let picked = 0;
+                    for (const q of candidates) {
+                        if (picked >= entry.count || chosen.length >= needed) break;
+                        const uKey = q.id || q.text;
+                        if (!usedKeys.has(uKey)) {
+                            chosen.push(q);
+                            usedKeys.add(uKey);
+                            picked++;
+                        }
+                    }
+                }
+                // Fallback if any weighted chapter has fewer questions in the bank
+                if (chosen.length < needed) {
+                    const remaining = shuffleArray(pool).filter(q => !usedKeys.has(q.id || q.text));
+                    chosen.push(...remaining.slice(0, needed - chosen.length));
+                }
+                usedWeightage = weightedEntries.length > 0;
+            } else if (!chapter || chapter === 'ALL') {
                 const byChapter = {};
                 shuffleArray(pool).forEach(q => {
                     const chKey = q.chapter || 'General';
@@ -4062,7 +4258,7 @@
                 explanation: q.explanation || ''
             }));
             renderPaperSections();
-            logTeacherActivity(`Auto-filled ${sec.title} (${sec.questions.length} Qs, 1 per chapter)`);
+            logTeacherActivity(`Auto-filled ${sec.title} (${sec.questions.length} Qs${usedWeightage ? ', IPE Weightage' : ', 1 per chapter'})`);
         }
 
         function autoFillAllPaperSections() {
@@ -4070,20 +4266,20 @@
             for (let i = 0; i < paperSections.length; i++) {
                 autoFillSingleSection(i);
             }
-            showToast('All sections auto-filled (1 question per chapter)!', 'success');
+            showToast('All sections auto-filled using IPE chapter weightage!', 'success');
         }
 
         function cycleA4Density() {
             a4DensityIndex = (a4DensityIndex + 1) % 3;
-            const labels = ['Standard (10pt)', 'Compact (9pt)', 'Large (11pt)'];
+            const labels = ['Standard (9.5pt)', 'Compact (8.7pt)', 'Large (10.5pt)'];
             document.getElementById('a4-density-btn').textContent = labels[a4DensityIndex];
-            openA4PrintModal(lastPrintWithKey);
+            openA4PrintModal(lastPrintWithKey, window._lastPrintSet || 'A');
         }
 
         function toggleA4Columns() {
             a4TwoCols = !a4TwoCols;
             document.getElementById('a4-cols-btn').textContent = a4TwoCols ? '2-Col' : '1-Col';
-            openA4PrintModal(lastPrintWithKey);
+            openA4PrintModal(lastPrintWithKey, window._lastPrintSet || 'A');
         }
 
         function openA4PrintModal(withKey, paperSet = 'A') {
@@ -4096,10 +4292,11 @@
             const maxMarks = paperSections.reduce((sum, s) => sum + (Math.min(s.totalCount || s.questions.length, s.attemptCount >= 0 ? s.attemptCount : s.questions.length) * (s.marksPerQ || 1)), 0);
 
             const totalQsCount = paperSections.reduce((sum, s) => sum + (s.questions ? s.questions.length : 0), 0);
-            const autoCompact = totalQsCount >= 40;
-            const fontSizes = autoCompact ? ['8.6pt', '8pt', '9.4pt'] : ['9.4pt', '8.6pt', '10.2pt'];
-            const bodyFont = fontSizes[a4DensityIndex] || (autoCompact ? '8.6pt' : '9.4pt');
-            const useTwoCols = a4TwoCols || autoCompact;
+            const autoCompact = false; // Always default to neat 1-column IPE Board paper layout (2-3 pages)
+            const isLongPaper = totalQsCount >= 35;
+            const fontSizes = isLongPaper ? ['9.4pt', '8.5pt', '10.3pt'] : ['9.8pt', '8.9pt', '10.6pt'];
+            const bodyFont = fontSizes[a4DensityIndex] || fontSizes[0];
+            const useTwoCols = a4TwoCols;
             const colStyle = useTwoCols ? 'column-count:2; column-gap:16px; column-rule:0.5px solid #cbd5e1;' : '';
 
             let qNum = 1;
@@ -4117,7 +4314,7 @@
                     const allShortPlain = q.options && q.options.length && q.options.every(o => String(o).length <= 12 && !String(o).includes('\\frac'));
                     const optCols = (allShortPlain && !useTwoCols) ? 'repeat(4, 1fr)' : 'repeat(2, 1fr)';
                     return `
-                    <div class="a4-q-item" style="margin-bottom:${autoCompact ? '4.5px' : '6px'}; line-height:${autoCompact ? '1.32' : '1.42'}; break-inside:avoid; page-break-inside:avoid;">
+                    <div class="a4-q-item" style="margin-bottom:${isLongPaper ? '5.5px' : '7px'}; line-height:${isLongPaper ? '1.36' : '1.45'}; break-inside:avoid; page-break-inside:avoid;">
                         <div><b>${num}.</b> ${escapeHtml(cleanQuestionText(q.text))}</div>
                         ${q.options && q.options.length ? `
                             <div style="display:grid; grid-template-columns:${optCols}; gap:2px 10px; margin-top:2px; padding-left:12px;">
@@ -4160,12 +4357,44 @@
             logTeacherActivity(`Generated A4 Print Preview for "${title}"`);
         }
 
+        function printA4Sheet() {
+            const area = document.getElementById('a4-print-area');
+            if (!area) { window.print(); return; }
+            renderMath(area);
+            const old = document.getElementById('print-only-clone');
+            if (old) old.remove();
+            const clone = area.cloneNode(true);
+            clone.id = 'print-only-clone';
+            clone.className = 'a4-paper-sheet';
+            clone.style.width = '100%';
+            clone.style.height = 'auto';
+            clone.style.minHeight = '0';
+            clone.style.maxHeight = 'none';
+            clone.style.overflow = 'visible';
+            clone.style.boxShadow = 'none';
+            clone.style.margin = '0';
+            clone.style.padding = '0';
+            document.body.appendChild(clone);
+            document.body.classList.add('printing-clone');
+            const cleanup = () => {
+                document.body.classList.remove('printing-clone');
+                const c = document.getElementById('print-only-clone');
+                if (c) c.remove();
+                window.removeEventListener('afterprint', cleanup);
+            };
+            window.addEventListener('afterprint', cleanup);
+            setTimeout(() => {
+                window.print();
+                setTimeout(cleanup, 2500);
+            }, 120);
+        }
+
         function closeA4PrintModal() { document.getElementById('a4-print-modal').classList.add('hidden'); }
 
         async function downloadA4BoardPDF(customFileName = null) {
             const area = document.getElementById('a4-print-area');
             if (!area || !window.html2canvas || !window.jspdf) {
-                window.print();
+                printA4Sheet();
                 return;
             }
             showToast('Generating crisp A4 LaTeX PDF...');
@@ -4199,6 +4428,11 @@
                 windowWidth: Math.max(document.documentElement.scrollWidth, fullW + 40),
                 windowHeight: fullH + 200,
                 onclone: (clonedDoc) => {
+                    clonedDoc.documentElement.style.height = 'auto';
+                    clonedDoc.documentElement.style.overflow = 'visible';
+                    clonedDoc.body.style.height = 'auto';
+                    clonedDoc.body.style.overflow = 'visible';
+                    clonedDoc.body.style.display = 'block';
                     const cm = clonedDoc.getElementById('a4-print-modal');
                     if (cm) {
                         cm.style.position = 'static';
@@ -4369,7 +4603,7 @@
                                     ${s.totalTimeSec ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold">⏱ ${formatSecondsShort(s.totalTimeSec)}</span>` : ''}
                                     ${(s.awayCount || 0) > 0 ? `<span class="ml-1 px-1.5 py-0.5 rounded ${(s.awayCount >= 3 || (s.awaySeconds || 0) >= 30) ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'} text-[10px] font-bold">⚠️ Away ${s.awayCount}x (${s.awaySeconds || 0}s)</span>` : ''}
                                 </span>
-                                <div class="flex items-center gap-2"><span class="font-extrabold text-emerald-700">${s.score} / ${s.maxScore}</span><button onclick="viewSubmissionResult('${s.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">View Result</button></div>
+                                <div class="flex items-center gap-2"><span class="font-extrabold text-emerald-700">${s.score} / ${s.maxScore}</span><button onclick="shareSubmissionScoreWhatsApp('${s.id}')" class="px-2 py-1 rounded-lg bg-green-600 hover:bg-green-700 text-white text-[11px] font-bold" title="Share score to WhatsApp">💬 WA</button><button onclick="openWeakChapterPracticeForSubmission('${s.id}')" class="px-2 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-bold" title="Generate 10-Q Weak Chapter Practice Sheet">🎯 Practice</button><button onclick="viewSubmissionResult('${s.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">View Result</button></div>
                             </div>
                         `).join('')}
                     </div>
@@ -5877,7 +6111,7 @@
                         stream: item.stream || 'JEE',
                         subject: item.subject || 'Mathematics',
                         chapter: item.chapter || 'General',
-                        type: item.type === 'numerical' ? 'numerical' : 'mcq',
+                        type: item.type === 'numerical' ? 'numerical' : (item.type === 'subjective' || !Array.isArray(item.options) || !item.options.length ? 'subjective' : 'mcq'),
                         marks: Number(item.marks || 4),
                         text: String(item.text),
                         options: Array.isArray(item.options) ? item.options : [],
@@ -7103,6 +7337,132 @@
                 }
             } catch (e) {}
         })();
+
+        function getWeakChaptersFromSubmission(sub) {
+            const chMap = {};
+            ((sub && sub.breakdown) || []).forEach(b => {
+                const ch = b.chapter || 'General';
+                if (!chMap[ch]) chMap[ch] = { chapter: ch, subject: b.subject || 'Mathematics', total: 0, correct: 0, wrong: 0, skipped: 0 };
+                chMap[ch].total++;
+                if (b.status === 'CORRECT') chMap[ch].correct++;
+                else if (b.status === 'WRONG') chMap[ch].wrong++;
+                else chMap[ch].skipped++;
+            });
+            return Object.values(chMap)
+                .filter(c => c.wrong > 0 || c.skipped > 0)
+                .sort((a, b) => ((a.correct / Math.max(1, a.total)) - (b.correct / Math.max(1, b.total))) || (b.wrong - a.wrong));
+        }
+
+        function shareSubmissionScoreWhatsApp(subId) {
+            const sub = (typeof submissions !== 'undefined' ? submissions : []).find(x => x.id === subId);
+            if (!sub) { showToast('Submission not found', 'error'); return; }
+            const ex = (typeof exams !== 'undefined' ? exams : []).find(x => x.id === sub.examId);
+            const allForExam = (typeof submissions !== 'undefined' ? submissions : []).filter(x => x.examId === sub.examId)
+                .sort((a, b) => (b.score || 0) - (a.score || 0));
+            const rankIdx = allForExam.findIndex(x => x.id === sub.id);
+            const rankStr = rankIdx >= 0 ? `#${rankIdx + 1} / ${allForExam.length}` : '—';
+            const pct = sub.maxScore ? Math.round((sub.score / sub.maxScore) * 100) : 0;
+            const correctCnt = (sub.breakdown || []).filter(b => b.status === 'CORRECT').length;
+            const wrongCnt = (sub.breakdown || []).filter(b => b.status === 'WRONG').length;
+            const skipCnt = (sub.breakdown || []).filter(b => b.status !== 'CORRECT' && b.status !== 'WRONG').length;
+            const weak = getWeakChaptersFromSubmission(sub).slice(0, 4).map(c => c.chapter);
+
+            const lines = [
+                `*MathExam Pro — Student Score Card*`,
+                `Exam: ${ex ? ex.title : (sub.examTitle || 'Test')}`,
+                `Student: ${sub.studentName} (${sub.roll || '-'})`,
+                `Score: *${sub.score} / ${sub.maxScore}* (${pct}%)`,
+                `Rank: *${rankStr}*`,
+                `Breakdown: Correct ${correctCnt} | Wrong ${wrongCnt} | Skipped ${skipCnt}`,
+            ];
+            if (sub.awayCount && sub.awayCount > 0) {
+                lines.push(`App Switches: ${sub.awayCount}x (${sub.totalAwaySeconds || 0}s)`);
+            }
+            if (weak.length) {
+                lines.push(`Weak Chapters: ${weak.join(', ')}`);
+            } else {
+                lines.push(`Weak Chapters: None (Great job!)`);
+            }
+            const url = 'https://wa.me/?text=' + encodeURIComponent(lines.join('\n'));
+            window.open(url, '_blank');
+        }
+
+        function shareCurrentResultWhatsApp() {
+            const sub = window._currentViewedSubmission || (typeof lastResultSubmission !== 'undefined' ? lastResultSubmission : null);
+            if (!sub || !sub.id) { showToast('Open a result card first', 'error'); return; }
+            shareSubmissionScoreWhatsApp(sub.id);
+        }
+
+        function openWeakChapterPracticeForSubmission(subId) {
+            const sub = (typeof submissions !== 'undefined' ? submissions : []).find(x => x.id === subId);
+            if (!sub) { showToast('Submission not found', 'error'); return; }
+            const weak = getWeakChaptersFromSubmission(sub);
+            if (!weak.length) {
+                showToast(`${sub.studentName} has no weak chapters (100% accuracy)!`, 'success');
+                return;
+            }
+            const ex = (typeof exams !== 'undefined' ? exams : []).find(x => x.id === sub.examId);
+            const stream = (ex && ex.stream) || 'JR_INTER';
+            const primarySubject = weak[0].subject || 'Mathematics';
+            const weakSet = new Set(weak.map(w => w.chapter));
+
+            let pool = [];
+            const subjectsTried = new Set();
+            weak.forEach(w => {
+                const subName = w.subject || primarySubject;
+                if (!subjectsTried.has(subName)) {
+                    subjectsTried.add(subName);
+                    pool.push(...getAllQuestionsForStreamSubject(stream, subName));
+                }
+            });
+            let matching = shuffleArray(pool.filter(q => weakSet.has(q.chapter || 'General')));
+            if (!matching.length) {
+                matching = shuffleArray(pool);
+            }
+            const practiceQs = matching.slice(0, 10);
+            if (!practiceQs.length) {
+                showToast('No practice questions found in bank for these chapters.', 'error');
+                return;
+            }
+
+            const area = document.getElementById('a4-print-area');
+            if (!area) { showToast('Print preview area not available', 'error'); return; }
+            if (area.dataset) delete area.dataset.rawMathHtml;
+            const college = (document.getElementById('bp-college-name') && document.getElementById('bp-college-name').value) || 'SASI JUNIOR COLLEGE';
+            const dateStr = new Date().toLocaleDateString('en-IN');
+
+            const qsHtml = practiceQs.map((q, qi) => `
+                <div class="a4-q-item" style="margin-bottom:8px; line-height:1.42; break-inside:avoid; page-break-inside:avoid;">
+                    <div><b>${qi + 1}.</b> <span style="font-size:0.86em; color:#4f46e5; font-weight:bold;">[${escapeHtml(q.chapter || 'General')}]</span> ${escapeHtml(cleanQuestionText(q.text))}</div>
+                    ${q.options && q.options.length ? `
+                        <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:2px 12px; margin-top:3px; padding-left:14px;">
+                            ${q.options.map((o, oi) => `<div>(${['1','2','3','4'][oi]}) ${escapeHtml(o)}</div>`).join('')}
+                        </div>` : ''}
+                </div>
+            `).join('');
+
+            area.innerHTML = `
+                <div style="text-align:center; font-family:'Times New Roman', Georgia, serif; border-bottom:1.5px solid #0f172a; padding-bottom:5px; margin-bottom:10px;">
+                    <div style="font-size:11.5pt; font-weight:bold; text-transform:uppercase;">${escapeHtml(college)}</div>
+                    <div style="font-size:10.5pt; font-weight:bold; color:#4f46e5; margin-top:2px;">WEAK CHAPTER PRACTICE SHEET (10 QUESTIONS)</div>
+                    <div style="display:flex; justify-content:space-between; font-size:9pt; margin-top:4px;">
+                        <span><b>Student:</b> ${escapeHtml(sub.studentName)} (${escapeHtml(sub.roll || '-')})</span>
+                        <span><b>Date:</b> ${dateStr}</span>
+                    </div>
+                    <div style="font-size:8.5pt; color:#334155; margin-top:2px;"><b>Focus Chapters:</b> ${escapeHtml(weak.slice(0, 5).map(w => w.chapter).join(', '))}</div>
+                </div>
+                <div style="font-size:9.5pt; font-family:'Times New Roman', Georgia, serif;">${qsHtml}</div>
+            `;
+            document.getElementById('a4-print-modal').classList.remove('hidden');
+            renderMath(area);
+            showToast(`Generated ${practiceQs.length}-Q Weak Chapter Practice Sheet!`, 'success');
+        }
+
+        function openCurrentWeakChapterPractice() {
+            const sub = window._currentViewedSubmission || (typeof lastResultSubmission !== 'undefined' ? lastResultSubmission : null);
+            if (!sub || !sub.id) { showToast('Open a result card first', 'error'); return; }
+            openWeakChapterPracticeForSubmission(sub.id);
+        }
 
         function copyAbsenteesWhatsApp(examId, secFilter) {
             const ex = exams.find(e => e.id === examId);
