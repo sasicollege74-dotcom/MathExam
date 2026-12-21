@@ -102,7 +102,8 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .katex { font-size: 1.02em; line-height: normal; }
-        .katex svg { display: inline-block !important; vertical-align: middle !important; }
+        .katex, .katex * { box-sizing: content-box; }
+        .katex .sqrt > .sqrt-line { border-bottom-style: solid !important; }
         .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
         .fade-in { animation: fadeIn 0.2s ease-out; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
@@ -118,8 +119,8 @@
             font-family: 'Times New Roman', Georgia, serif;
             line-height: 1.38;
         }
-        .a4-paper-sheet .katex { font-size: 0.96em; line-height: normal !important; }
-        .a4-paper-sheet .katex * { line-height: normal !important; }
+        .a4-paper-sheet .katex { font-size: 0.98em; }
+        .a4-paper-sheet .katex, .a4-paper-sheet .katex * { box-sizing: content-box !important; }
         .a4-q-item { break-inside: avoid !important; page-break-inside: avoid !important; }
         .a4-sec-hdr { break-after: avoid !important; page-break-after: avoid !important; }
         @page {
@@ -4457,17 +4458,27 @@
                     }
                     const st = clonedDoc.createElement('style');
                     st.textContent = `
-                        .katex, .katex * { line-height: normal !important; }
-                        .katex svg { display: inline-block !important; vertical-align: middle !important; }
-                        .katex .frac-line {
-                            display: inline-block !important;
-                            width: 100% !important;
-                            height: 1px !important;
-                            background-color: #0f172a !important;
-                            border-bottom: none !important;
-                            margin: 1px 0 !important;
+                        /* Keep KaTeX native fraction/root/overline alignment intact for html2canvas */
+                        .katex, .katex * {
+                            box-sizing: content-box !important;
+                            line-height: 1.2 !important;
                         }
-                        .katex .vlist-t { vertical-align: baseline !important; }
+                        .katex svg {
+                            display: block !important;
+                            position: absolute !important;
+                            width: 100% !important;
+                            height: inherit !important;
+                        }
+                        .katex .frac-line,
+                        .katex .sqrt-line,
+                        .katex .overline-line,
+                        .katex .underline-line {
+                            border-bottom-style: solid !important;
+                            border-bottom-color: #0f172a !important;
+                        }
+                        .katex .hide-tail {
+                            overflow: hidden !important;
+                        }
                     `;
                     clonedDoc.head.appendChild(st);
                 }
