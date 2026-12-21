@@ -159,11 +159,19 @@
             #a4-print-area {
                 position: static !important;
                 width: 100% !important;
+                height: auto !important;
                 min-height: auto !important;
+                max-height: none !important;
+                overflow: visible !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 box-shadow: none !important;
                 transform: none !important;
+                float: none !important;
+            }
+            .a4-q-item, .a4-sec-hdr, #a4-print-area tr {
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
             }
         }
     
@@ -4177,11 +4185,41 @@
                 if (botPx > 0) safeBreaks.push(botPx);
             });
 
+            const fullW = Math.max(area.scrollWidth, area.offsetWidth, 794);
+            const fullH = Math.max(area.scrollHeight, area.offsetHeight, 1122);
             const canvas = await window.html2canvas(area, {
                 scale,
                 useCORS: true,
                 backgroundColor: '#ffffff',
+                scrollX: 0,
+                scrollY: 0,
+                width: fullW,
+                height: fullH,
+                windowWidth: Math.max(document.documentElement.scrollWidth, fullW + 40),
+                windowHeight: fullH + 200,
                 onclone: (clonedDoc) => {
+                    const cm = clonedDoc.getElementById('a4-print-modal');
+                    if (cm) {
+                        cm.style.position = 'static';
+                        cm.style.height = 'auto';
+                        cm.style.maxHeight = 'none';
+                        cm.style.overflow = 'visible';
+                        cm.style.display = 'block';
+                        if (cm.children[1]) {
+                            cm.children[1].style.height = 'auto';
+                            cm.children[1].style.maxHeight = 'none';
+                            cm.children[1].style.overflow = 'visible';
+                            cm.children[1].style.display = 'block';
+                            cm.children[1].style.padding = '0';
+                        }
+                    }
+                    const ca = clonedDoc.getElementById('a4-print-area');
+                    if (ca) {
+                        ca.style.height = 'auto';
+                        ca.style.maxHeight = 'none';
+                        ca.style.overflow = 'visible';
+                        ca.style.boxShadow = 'none';
+                    }
                     const st = clonedDoc.createElement('style');
                     st.textContent = `
                         .katex, .katex * { line-height: normal !important; }
@@ -4290,6 +4328,54 @@
         // =========================================================================
         let activeAuditSubTab = 'teachers';
         
+        
+        function renderStudentWiseCardsOnly() {
+            const wrap = document.getElementById('studentwise-results-wrap');
+            if (!wrap) return;
+            const q = String(window._studentWiseSearch || '').trim().toLowerCase();
+            const byRoll = {};
+            submissions.forEach(s => {
+                if (!byRoll[s.roll]) byRoll[s.roll] = { name: s.studentName, section: normalizeSection(s.section), items: [] };
+                byRoll[s.roll].items.push(s);
+            });
+            let rolls = Object.keys(byRoll);
+            if (!rolls.length) {
+                wrap.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">No student attempts yet.</div>`;
+                return;
+            }
+            if (q) {
+                rolls = rolls.filter(r => {
+                    const info = byRoll[r];
+                    const matchStudent = [info.name, r, info.section].some(v => String(v || '').toLowerCase().includes(q));
+                    const matchExam = info.items.some(s => String(s.examTitle || '').toLowerCase().includes(q));
+                    return matchStudent || matchExam;
+                });
+            }
+            if (!rolls.length) {
+                wrap.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-400 font-semibold">No matching students found.</div>`;
+                return;
+            }
+            wrap.innerHTML = rolls.map(r => `
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2">
+                    <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-2">
+                        <span class="text-sm font-extrabold text-slate-900">${escapeHtml(byRoll[r].name)} <span class="text-indigo-600">(${escapeHtml(r)})</span></span>
+                        <span class="text-xs text-slate-500">${escapeHtml(byRoll[r].section)} • ${byRoll[r].items.length} Total Attempts</span>
+                    </div>
+                    <div class="space-y-1.5 text-xs">
+                        ${byRoll[r].items.map(s => `
+                            <div class="flex flex-wrap justify-between items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl">
+                                <span class="font-medium text-slate-800">${escapeHtml(s.examTitle)} — <b>Attempt #${s.attemptNo}</b>
+                                    ${s.totalTimeSec ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold">⏱ ${formatSecondsShort(s.totalTimeSec)}</span>` : ''}
+                                    ${(s.awayCount || 0) > 0 ? `<span class="ml-1 px-1.5 py-0.5 rounded ${(s.awayCount >= 3 || (s.awaySeconds || 0) >= 30) ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'} text-[10px] font-bold">⚠️ Away ${s.awayCount}x (${s.awaySeconds || 0}s)</span>` : ''}
+                                </span>
+                                <div class="flex items-center gap-2"><span class="font-extrabold text-emerald-700">${s.score} / ${s.maxScore}</span><button onclick="viewSubmissionResult('${s.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">View Result</button></div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
         function renderRosterCardsOnly() {
             const wrap = document.getElementById('roster-results-wrap');
             if (!wrap) return;
@@ -4455,6 +4541,7 @@
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <button onclick="exportExamMeritListCSV('${ex.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold">📊 Export Excel (CSV)</button>
                                 <button onclick="exportExamMeritListPDF('${ex.id}')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold">📄 Export Merit List PDF</button>
+                                <button onclick="exportExamResultsCSV(\'${ex.id}\')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">📊 Excel / CSV</button>
                             </div>
                         </div>
 
@@ -4548,37 +4635,50 @@
                                     </div>`;
                                 }).join('')}
                             </div>
+                            ${(() => {
+                                const qMap = {};
+                                exSubs.forEach(s => (s.breakdown || []).forEach(b => {
+                                    const k = 'Q' + b.qNo + ' (' + (b.subject || 'Math') + ')';
+                                    if (!qMap[k]) qMap[k] = { label: k, total: 0, wrong: 0, timeSum: 0, timeCnt: 0 };
+                                    qMap[k].total++;
+                                    if (b.status === 'WRONG') qMap[k].wrong++;
+                                    if (b.timeSpentSec !== undefined && b.timeSpentSec > 0) {
+                                        qMap[k].timeSum += b.timeSpentSec;
+                                        qMap[k].timeCnt++;
+                                    }
+                                }));
+                                const topSlow = Object.values(qMap)
+                                    .filter(x => x.wrong > 0 || x.timeCnt > 0)
+                                    .sort((a, b) => ((b.wrong / Math.max(1, b.total)) - (a.wrong / Math.max(1, a.total))) || ((b.timeSum / Math.max(1, b.timeCnt)) - (a.timeSum / Math.max(1, a.timeCnt))))
+                                    .slice(0, 5);
+                                if (!topSlow.length) return '';
+                                return `<div class="mt-2.5 pt-2.5 border-t border-slate-100">
+                                    <div class="text-[11px] font-extrabold text-rose-700 mb-1.5">Toughest / Slowest Questions</div>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        ${topSlow.map(x => {
+                                            const avgT = x.timeCnt ? Math.round(x.timeSum / x.timeCnt) : 0;
+                                            const wrongPct = Math.round((x.wrong / Math.max(1, x.total)) * 100);
+                                            return `<span class="px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-800 text-[10px] font-bold">${escapeHtml(x.label)} • ${wrongPct}% wrong${avgT ? ' • avg ' + formatSecondsShort(avgT) : ''}</span>`;
+                                        }).join('')}
+                                    </div>
+                                </div>`;
+                            })()}
                         </div>
                     </div>`;
                 }).join('');
                 box.innerHTML = filterBar + (cardsHtml.trim() || `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">No exam results match this section filter.</div>`);
             } else if (sub === 'studentwise') {
-                const byRoll = {};
-                submissions.forEach(s => {
-                    if (!byRoll[s.roll]) byRoll[s.roll] = { name: s.studentName, section: normalizeSection(s.section), items: [] };
-                    byRoll[s.roll].items.push(s);
-                });
-                const rolls = Object.keys(byRoll);
-                if (!rolls.length) {
-                    box.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">No student attempts yet.</div>`;
-                    return;
-                }
-                box.innerHTML = rolls.map(r => `
-                    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2">
-                        <div class="flex justify-between items-center border-b border-slate-100 pb-2">
-                            <span class="text-sm font-extrabold text-slate-900">${byRoll[r].name} <span class="text-indigo-600">(${r})</span></span>
-                            <span class="text-xs text-slate-500">${byRoll[r].section} • ${byRoll[r].items.length} Total Attempts</span>
-                        </div>
-                        <div class="space-y-1.5 text-xs">
-                            ${byRoll[r].items.map(s => `
-                                <div class="flex justify-between items-center bg-slate-50 px-3 py-2 rounded-xl">
-                                    <span>${escapeHtml(s.examTitle)} — <b>Attempt #${s.attemptNo}</b></span>
-                                    <div class="flex items-center gap-2"><span class="font-extrabold text-emerald-700">${s.score} / ${s.maxScore}</span><button onclick="viewSubmissionResult('${s.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">View Result</button></div>
-                                </div>
-                            `).join('')}
-                        </div>
+                box.innerHTML = `
+                <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
+                    <div class="text-xs font-extrabold text-slate-700">Search Student Attempts</div>
+                    <div class="flex items-center gap-1.5 flex-1 max-w-md justify-end">
+                        <input id="studentwise-search-input" type="text" value="${escapeHtml(window._studentWiseSearch || '')}" oninput="window._studentWiseSearch=this.value; renderStudentWiseCardsOnly();" onkeydown="if(event.key==='Enter'){event.preventDefault(); window._studentWiseSearch=this.value; renderStudentWiseCardsOnly();}" placeholder="Search student name, roll, section, exam..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-400">
+                        <button type="button" onclick="const inp=document.getElementById('studentwise-search-input'); window._studentWiseSearch=inp?inp.value:''; renderStudentWiseCardsOnly();" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow-sm transition">🔍 Search</button>
+                        <button type="button" onclick="window._studentWiseSearch=''; const inp=document.getElementById('studentwise-search-input'); if(inp){inp.value=''; inp.focus();} renderStudentWiseCardsOnly();" title="Clear search" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition">✕</button>
                     </div>
-                `).join('');
+                </div>
+                <div id="studentwise-results-wrap" class="space-y-3"></div>`;
+                renderStudentWiseCardsOnly();
             } else {
                 const rTab = window._rosterSubTab || 'students';
                 const rSearch = (window._rosterSearch || '').trim().toLowerCase();
@@ -4689,6 +4789,45 @@
             }
         }
 
+
+
+        function exportExamResultsCSV(examId) {
+            const ex = exams.find(e => e.id === examId);
+            if (!ex) return;
+            const subs = submissions.filter(s => s.examId === ex.id);
+            if (!subs.length) { showToast('No student results to export yet', 'error'); return; }
+            const ranked = [...subs].sort((a, b) => (b.score - a.score) || (a.attemptNo - b.attemptNo));
+            const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            const header = ['Rank','Student Name','Roll No','Section','Attempt','Score','Max Score','Percentage','Total Time','Away Count','Away Seconds','Submitted At'];
+            const rows = ranked.map((s, idx) => {
+                const pct = s.maxScore ? Math.round((s.score / s.maxScore) * 100) : 0;
+                return [
+                    idx + 1,
+                    s.studentName || '',
+                    s.roll || '',
+                    normalizeSection(s.section || ''),
+                    s.attemptNo || 1,
+                    s.score ?? 0,
+                    s.maxScore ?? 0,
+                    pct + '%',
+                    s.totalTimeSec ? formatSecondsShort(s.totalTimeSec) : '0s',
+                    s.awayCount || 0,
+                    s.awaySeconds || 0,
+                    s.timestamp || ''
+                ].map(esc).join(',');
+            });
+            const csv = '\uFEFF' + [header.map(esc).join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Results_${(ex.code || ex.title || 'Exam').replace(/[^A-Za-z0-9_-]+/g, '_')}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Excel / CSV results downloaded!', 'success');
+        }
 
         async function exportExamMeritListPDF(examId, autoDownload = true) {
             const ex = exams.find(e => e.id === examId);
@@ -4892,6 +5031,21 @@
             window._questionTimeSpent = {};
             window._activeQTrackIdx = null;
             window._activeQStartTs = 0;
+            try {
+                const _dk = _getDraftKey();
+                const _raw = _dk ? localStorage.getItem(_dk) : null;
+                if (_raw) {
+                    const _d = JSON.parse(_raw);
+                    if (_d && _d.studentAnswers && typeof _d.studentAnswers === 'object') {
+                        studentAnswers = Object.assign({}, _d.studentAnswers);
+                        proctorWarnings = Number(_d.proctorWarnings) || 0;
+                        window._totalAwaySeconds = Number(_d.totalAwaySeconds) || 0;
+                        window._questionTimeSpent = (_d.questionTimeSpent && typeof _d.questionTimeSpent === 'object') ? _d.questionTimeSpent : {};
+                        const _cnt = Object.keys(studentAnswers).length;
+                        if (_cnt > 0) showToast(`Restored ${_cnt} saved answer(s) from your previous session!`, 'success');
+                    }
+                }
+            } catch (e) {}
             acquireExamWakeLock();
             setTimeout(updateExamWatermark, 120);
             if (currentUser && currentUser.role === 'student') {
@@ -4953,6 +5107,7 @@
         document.addEventListener('visibilitychange', () => {
             if (!activeExam) return;
             flushCurrentQuestionTime(undefined);
+            clearLiveExamDraft();
             const onExam = !document.getElementById('view-live-exam').classList.contains('hidden');
             if (document.hidden && onExam) {
                 if (!window._awayStartTs) window._awayStartTs = Date.now();
@@ -5083,6 +5238,30 @@
             return r > 0 ? `${m}m ${r}s` : `${m}m`;
         }
 
+
+        function _getDraftKey() {
+            if (!activeExam || !currentUser || currentUser.role !== 'student') return null;
+            return `mathexam_draft_${activeExam.id}_${normalizeRoll(currentUser.roll)}`;
+        }
+        function saveLiveExamDraft() {
+            const key = _getDraftKey();
+            if (!key) return;
+            try {
+                localStorage.setItem(key, JSON.stringify({
+                    studentAnswers,
+                    proctorWarnings,
+                    totalAwaySeconds: window._totalAwaySeconds || 0,
+                    questionTimeSpent: window._questionTimeSpent || {},
+                    savedAt: Date.now()
+                }));
+            } catch (e) {}
+        }
+        function clearLiveExamDraft() {
+            const key = _getDraftKey();
+            if (!key) return;
+            try { localStorage.removeItem(key); } catch (e) {}
+        }
+
         function flushCurrentQuestionTime(nextIdx) {
             const now = Date.now();
             if (window._activeQTrackIdx !== null && window._activeQTrackIdx !== undefined && window._activeQStartTs > 0) {
@@ -5107,6 +5286,7 @@
             if (!q) return;
             if (activeExam && currentUser && currentUser.role === 'student') {
                 flushCurrentQuestionTime(currentQuestionIdx);
+                saveLiveExamDraft();
             }
             document.getElementById('live-q-badge').textContent = `Question ${currentQuestionIdx + 1} of ${liveQuestions.length}`;
             document.getElementById('live-q-subject').textContent = `${q.subject || 'Mathematics'} • +${activeExam.posMarks} / -${activeExam.negMarks}`;
@@ -5144,7 +5324,7 @@
             renderLivePalette();
         }
 
-        function selectMcqOption(optIdx) { studentAnswers[currentQuestionIdx] = Number(optIdx); renderLiveQuestion(); }
+        function selectMcqOption(optIdx) { studentAnswers[currentQuestionIdx] = Number(optIdx); saveLiveExamDraft(); renderLiveQuestion(); }
         function pressNumKey(ch) {
             const cur = String(studentAnswers[currentQuestionIdx] || '');
             if (ch === '.' && cur.includes('.')) return;
@@ -5164,7 +5344,7 @@
             document.getElementById('live-num-display').value = '';
             renderLivePalette();
         }
-        function clearCurrentResponse() { delete studentAnswers[currentQuestionIdx]; renderLiveQuestion(); }
+        function clearCurrentResponse() { delete studentAnswers[currentQuestionIdx]; saveLiveExamDraft(); renderLiveQuestion(); }
         function renderLivePalette() {
             const strip = document.getElementById('live-palette-strip');
             strip.innerHTML = liveQuestions.map((q, idx) => {
